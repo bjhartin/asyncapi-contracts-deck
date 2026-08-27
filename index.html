@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Contracts as Code — AsyncAPI, OpenAPI, and the interface between our teams</title>
+<style>
+:root {
+  --bg:       #0f1a2a;
+  --panel:    #182640;
+  --panel-2:  #1e2f4d;
+  --text:     #e6edf3;
+  --muted:    #9aa6b2;
+  --accent:   #6ea8ff;   /* muted sky blue */
+  --accent-2: #e0b070;   /* warm sand */
+  --accent-3: #7fd1a6;   /* muted teal-green */
+  --border:   #2d3f5c;
+  --code-bg:  #0a1322;
+  --shadow:   0 10px 40px rgba(0,0,0,0.4);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: 20px;
+  line-height: 1.5;
+  height: 100%;
+}
+
+/* ---------- Deck / slide layout ---------- */
+
+.deck {
+  position: relative;
+  min-height: 100vh;
+}
+
+section {
+  display: none;
+  min-height: 100vh;
+  padding: 3rem 5rem 5rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  animation: fadeIn 0.25s ease-out;
+}
+
+section.active { display: block; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0);   }
+}
+
+/* ---------- Typography ---------- */
+
+h2 {
+  color: var(--accent);
+  font-size: 2.1rem;
+  margin: 0 0 1.5rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 2px solid var(--border);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  color: var(--accent-2);
+  font-size: 1.3rem;
+  margin: 1.8rem 0 0.6rem;
+  font-weight: 600;
+}
+
+p, li { color: var(--text); }
+p { margin: 0.6rem 0; }
+ul, ol { margin: 0.5rem 0 1rem; padding-left: 1.6rem; }
+li { margin: 0.3rem 0; }
+li ul, li ol { margin: 0.3rem 0; }
+
+strong { color: var(--accent-2); font-weight: 600; }
+em { color: var(--text); }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+a:hover { color: var(--accent-2); border-bottom-color: var(--accent-2); }
+
+.note {
+  color: var(--muted);
+  font-style: italic;
+  font-size: 0.9em;
+}
+
+/* ---------- Tables ---------- */
+
+table {
+  border-collapse: collapse;
+  margin: 1rem 0;
+  background: var(--panel);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  font-size: 0.95em;
+}
+
+th, td {
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.9rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: var(--panel-2);
+  color: var(--accent-2);
+  font-weight: 600;
+}
+
+tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+
+/* ---------- Code ---------- */
+
+code {
+  font-family: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.88em;
+  background: rgba(110, 168, 255, 0.12);
+  color: var(--accent);
+  padding: 0.08em 0.35em;
+  border-radius: 3px;
+}
+
+pre {
+  font-family: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  background: var(--code-bg);
+  color: var(--text);
+  padding: 1rem 1.2rem;
+  border-radius: 6px;
+  border-left: 3px solid var(--accent);
+  overflow-x: auto;
+  font-size: 0.82em;
+  line-height: 1.5;
+  box-shadow: var(--shadow);
+}
+
+pre code {
+  background: none;
+  color: inherit;
+  padding: 0;
+  font-size: inherit;
+}
+
+/* ---------- Title slide (Slide 1) special ---------- */
+
+section:first-of-type h2 {
+  font-size: 2.8rem;
+  border-bottom: none;
+  color: var(--accent);
+}
+
+/* ---------- Chrome: nav, counter, progress ---------- */
+
+.chrome {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 0.6rem 1.5rem;
+  background: rgba(15, 26, 42, 0.85);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+  backdrop-filter: blur(6px);
+  z-index: 100;
+}
+
+.chrome button {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 0.3rem 0.75rem;
+  margin: 0 0.15rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.chrome button:hover { color: var(--accent); border-color: var(--accent); }
+
+.counter { font-variant-numeric: tabular-nums; }
+
+.progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: var(--accent);
+  transition: width 0.2s ease-out;
+  z-index: 101;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+/* ---------- Print / PDF export: all slides visible sequentially ---------- */
+
+@media print {
+  html, body { background: white; color: black; }
+  section {
+    display: block !important;
+    page-break-before: always;
+    page-break-after: always;
+    min-height: auto;
+    padding: 2rem;
+    max-width: none;
+  }
+  section:first-of-type { page-break-before: avoid; }
+  h2 { color: #1a4a8f; border-bottom-color: #888; }
+  h3 { color: #a06020; }
+  strong { color: #a06020; }
+  a { color: #1a4a8f; }
+  table { background: white; box-shadow: none; }
+  th { background: #eee; color: #333; }
+  pre { background: #f4f4f4; color: #222; border-left-color: #1a4a8f; box-shadow: none; }
+  code { background: rgba(0,0,0,0.06); color: #1a4a8f; }
+  .chrome, .progress { display: none; }
+  li strong, p strong { color: #a06020; }
+}
+
+/* ---------- Show-all mode (append ?all to URL) ---------- */
+
+body.show-all section {
+  display: block;
+  min-height: auto;
+  margin-bottom: 2rem;
+  border-bottom: 1px solid var(--border);
+  animation: none;
+}
+body.show-all .chrome { display: none; }
+
+/* ---------- Edit mode ---------- */
+
+body.editing section[contenteditable="true"] {
+  outline: 2px dashed var(--accent-3);
+  outline-offset: -0.8rem;
+  background: rgba(127, 209, 166, 0.03);
+}
+body.editing section[contenteditable="true"]:focus-within {
+  outline-color: var(--accent-2);
+}
+body.editing .edit-indicator { display: inline-block; }
+.edit-indicator {
+  display: none;
+  background: var(--accent-3);
+  color: var(--bg);
+  padding: 0.1rem 0.5rem;
+  border-radius: 3px;
+  font-weight: 600;
+  margin-right: 0.8rem;
+  font-size: 0.8rem;
+}
+</style>
+</head>
+<body class="deck">
+<div class="progress" id="progress" style="width: 18.1818%;"></div>
+
+<section class="">
+<h2>Contracts as First-Class Software Components</h2>
+<p style="font-size: 1.1em;"><em>Contracts are like types for distributed computing.&nbsp; HTTP is just one RPC mechanism. All of them deserve contracts.</em></p>
+
+<h3>Agenda</h3>
+<ol>
+  <li>Collaborating via Contracts</li>
+  <li style="color: rgb(230, 237, 243);">AsyncAPI Introduction</li>
+  <li>Common Data Definition</li>
+  <li>Contracts as first-class components</li>
+  <li>Sharing the Contract</li>
+  <li>Generated Code</li>
+  <li>Versioning</li>
+  <li>Versioning — Real World Example</li>
+  <li>Tooling</li>
+  <li>Resources</li>
+</ol>
+</section>
+
+<section class="active">
+<h2>Collaborating via Contracts</h2><ul><li>Allows two teams to formally agree on their interaction</li><li>Standard tools allow contract consumption (by human or machine) to be a standard experience</li><li>They can work in parallel, programming to the contract</li><li>Contracts can be treated as code, enabling versioning, notifications, change processes, etc.</li><li>Messages and endpoints can be gracefully deprecated</li><li>Contracts can be an important input to automation, e.g. AI</li><li>We all probably use OpenAPI (swagger) to learn about or document HTTP APIs</li><li><i>Why don't we do the same for non-HTTP services?</i></li>
+</ul>
+</section>
+
+<section class="">
+<h2>AsyncAPI Overview</h2>
+<p>AsyncAPI is very similar to OpenAPI (swagger).&nbsp; RPC mechanism differs; the rest is nearly identical.</p>
+
+<h3>See them side by side</h3>
+<ul>
+  <li><strong>AsyncAPI specification:</strong> <a href="https://www.asyncapi.com/docs">asyncapi.com/docs</a></li>
+  <li><strong>OpenAPI specification:</strong> <a href="https://swagger.io/specification/">swagger.io/specification</a></li>
+  <li><strong>AsyncAPI (JSON) example:</strong> <a href="https://github.deere.com/pages/streaming-data/team-service-contract/main/contract/">team-service-contract</a></li>
+  <li><strong>AsyncAPI (protobuf) example:</strong> <a href="https://github.deere.com/pages/streaming-data/coverage-map-sharing-gen4/contract/">coverage-map-sharing-gen4 (IFDS)</a></li>
+  <li><strong>OpenAPI (Swagger UI) example:</strong> <a href="https://github.deere.com/pages/streaming-data/streaming-data-contracts/25/ess-enrollment-api-contract/openapi/">ess-enrollment-api-contract</a></li></ul><div><h3 style="color: rgb(224, 176, 112);">Concepts</h3></div>
+
+<table>
+  <tbody><tr><th>Concept</th><th>OpenAPI (HTTP)</th><th>AsyncAPI (msg-oriented)</th></tr>
+  <tr><td>Operation</td><td><code>POST /teams</code></td><td><code>TeamJoin</code> on <code>Inbound</code> channel</td></tr>
+  <tr><td>Address</td><td>URL path + <code>{pathParam}</code></td><td>Channel name + channel <code>parameters</code></td></tr>
+  <tr><td>Headers</td><td>HTTP headers</td><td>SQS message attributes / Kafka headers</td></tr>
+  <tr><td>Body</td><td><code>requestBody</code></td><td><code>payload</code></td></tr>
+  <tr><td>Response</td><td>Per-status codes</td><td>Reply message (or none — fire-and-forget)</td></tr>
+  <tr><td>Reusable types</td><td><code>#/components/schemas/*</code></td><td><code>#/components/schemas/*</code> (identical!)</td></tr>
+</tbody></table><ul>
+  <li><strong>Wire format is orthogonal to transport.</strong> JSON <em>and</em> protobuf both work over HTTP, SQS, Kafka.</li>
+</ul>
+</section>
+
+<section class="">
+<h2>Common Data Definition</h2>
+<p>Both OpenAPI and AsyncAPI use JSON Schema to define data structures for payloads, headers, etc.</p>
+
+<h3 style="color: rgb(224, 176, 112);">Official specifications</h3>
+<ul>
+  <li><strong>AsyncAPI 3.0 — Schema Object:</strong> <a href="https://www.asyncapi.com/docs/reference/specification/v3.0.0#schemaObject">asyncapi.com spec / Schema Object</a></li>
+  <li><strong>OpenAPI 3.1 — Schema Object:</strong> <a href="https://swagger.io/specification/#schema-object">swagger.io / Schema Object</a></li>
+</ul>
+
+<h3 style="color: rgb(224, 176, 112);">Examples</h3>
+<ul>
+  <li><strong>AsyncAPI:</strong> <a href="https://github.deere.com/streaming-data/team-service-contract/blob/main/src/main/resources/asyncapi.yml#L311-L705">team-service-contract asyncapi.yml (components section)</a></li>
+  <li><strong>OpenAPI:</strong> <a href="https://github.deere.com/streaming-data/ess-enrollment-api-contract/blob/main/src/main/resources/swagger.json#L418-L737">ess-enrollment-api-contract swagger.json (components section)</a></li>
+</ul>
+
+<h3 style="color: rgb(224, 176, 112);">Custom Types Are Supported</h3>
+<p><strong>1. Custom <code>format</code> refinements</strong></p>
+<pre><code>type: string
+format: iban          # your validator plugs in a handler
+example: "GB82 WEST 1234 5698 7654 32"</code></pre>
+<p>Built-in: <code>uuid</code>, <code>date-time</code>, <code>uri</code>, <code>email</code>.</p>
+<p><strong>2. <code>x-*</code> vendor extensions</strong> — any key prefixed <code>x-</code> is legal anywhere; codegen tools consume them.</p>
+<pre><code>type: string
+x-scala-type: java.util.UUID   # openapi-generator hint</code></pre>
+</section>
+
+<section class="">
+<h2>Contracts as Software Components</h2>
+<p style="font-size: 1.1em;"><em>Treating contracts like first-class software components brings many advantages, such as:</em></p>
+<ol>
+  <li><strong>Version control</strong> — every change is a <a href="https://github.deere.com/streaming-data/entity-sync-change-service-contract/commit/f882077315bd">diff</a></li>
+  <li><strong>Release</strong> — cut a tag, publish an <a href="https://jfrog.deere.com/ui/native/sbt/com/deere/streaming_data/entity_sync_change_service_contract/swagger-to-scala_2.12/7.0.556/">artifact</a></li>
+  <li><strong>Collaboration via PRs</strong> — reviewable via per-PR HTML preview on every <a href="https://github.deere.com/streaming-data/entity-sync-change-service-contract/pull/1187">auto-PR</a></li>
+  <li><strong>Consumption via dependency</strong> — pinned exact version in every <a href="https://github.deere.com/streaming-data/entity-sync-push-service/blob/main/project/dependencies.scala#L84-L85">consumer</a></li>
+  <li><strong>Renovate / Mend dependency updates &amp; notifications</strong> — auto-PR against every consumer within hours of <a href="https://github.deere.com/streaming-data/entity-sync-push-service/pull/3731">publish</a></li><li><span style="color: rgb(224, 176, 112); font-weight: 600;">Can be Linted and Tested&nbsp;</span>&nbsp;— linter checks contract, some tests can be generated for contract adherence</li><li><span style="color: rgb(224, 176, 112); font-weight: 600;">Inputs to Automation&nbsp;</span>&nbsp;— such as generating well-typed <a href="https://github.deere.com/streaming-data/team-service/blob/main/src/main/scala/com/deere/streaming_data/team_service/codec/InboundMessageCodec.scala#L18-L20">models</a> that match the contract</li><li><span style="color: rgb(224, 176, 112); font-weight: 600;">Inputs to AI&nbsp;</span>&nbsp;— TBD</li>
+</ol>
+
+<h3>Real end-to-end story from this week</h3>
+<ul>
+  <li>Contract release run: <a href="https://github.deere.com/streaming-data/entity-sync-change-service-contract/actions/runs/34326648">entity-sync-change-service-contract run 34326648</a> published <code>v7.0.556</code> (2026-08-23)</li>
+  <li>Mend auto-opened consumer PRs across three downstream services:
+    <ul>
+      <li><a href="https://github.deere.com/streaming-data/entity-sync-change-service/pull/5022">entity-sync-change-service #5022</a> — Update <code>ChangeServiceContractV</code> to v7.0.556</li>
+      <li><a href="https://github.deere.com/streaming-data/entity-sync-push-service/pull/3731">entity-sync-push-service #3731</a> — Update <code>ChangeServiceContractV</code> to v7.0.556</li>
+      <li><a href="https://github.deere.com/streaming-data/variety-locator-service/pull/3954">variety-locator-service #3954</a> — Update <code>entity-sync-change-service-contract</code> to v7.0.556</li>
+    </ul>
+  </li>
+</ul>
+</section>
+
+<section class="">
+<h2>Sharing the Contract</h2>
+<p>The same contract file drives the rendered visualization — every push to <code>main</code> and every PR gets its own rendered doc.</p>
+
+<h3 style="color: rgb(224, 176, 112);">OpenAPI (Swagger UI)</h3>
+<ul>
+  <li><strong>main:</strong> <a href="https://github.deere.com/pages/streaming-data/streaming-data-contracts/ess-enrollment-api-contract/openapi/">ess-enrollment-api-contract on main</a> <em>(works once PR&nbsp;#25 merges)</em></li>
+  <li><strong>PR preview:</strong> <a href="https://github.deere.com/pages/streaming-data/streaming-data-contracts/25/ess-enrollment-api-contract/openapi/">ess-enrollment-api-contract on PR&nbsp;#25</a> — Swagger UI JS embed</li>
+</ul>
+
+<h3 style="color: rgb(224, 176, 112);">AsyncAPI</h3>
+<ul>
+  <li><strong>main:</strong> <a href="https://github.deere.com/pages/streaming-data/team-service-contract/main/contract/">team-service-contract on main</a></li>
+  <li><strong>PR preview:</strong> <a href="https://github.deere.com/pages/streaming-data/streaming-data-contracts/25/entity-sync-change-service-contract/asyncapi/">entity-sync-change-service-contract on PR&nbsp;#25</a></li>
+</ul>
+</section>
+
+<section class="">
+<h2>Generated Code</h2>
+<p>The same contract file also drives codegen. One message, many bindings — all guaranteed to match the contract.</p>
+
+<h3 style="color: rgb(224, 176, 112);">Example: <code>TeamJoin</code> (team-service-contract, AsyncAPI)</h3>
+<ul>
+  <li><strong>Generated model — the <a href="https://github.deere.com/streaming-data/team-service-contract/blob/main/src/main/scala/com/deere/streaming_data/team_service_contract/models/package.scala#L16-L22">message</a></strong> (Scala case class)</li>
+  <li><strong>Derived <a href="https://github.deere.com/streaming-data/team-service-contract/blob/main/src/main/scala/com/deere/streaming_data/team_service_contract/models/package.scala#L23-L26">JSON codec</a></strong> (circe encoder/decoder)</li>
+  <li><strong><a href="https://github.deere.com/streaming-data/entity-sync-change-service-contract/blob/main/modules/entity-sync-change-service-contract/src/main/scala-3/com/deere/streaming_data/reference_data_emitter_contract/models/package.scala">Protobuf codec</a></strong> (generated from contract — published as artifact)</li>
+</ul>
+</section>
+
+<section class="">
+<h2>Versioning</h2>
+<p>Contracts evolve. Versioning strategy determines how gracefully consumers can migrate.</p>
+
+<h3 style="color: rgb(224, 176, 112);">Repo-level: the whole contract gets a semver</h3>
+<ul>
+  <li><strong>MAJOR / MINOR / PATCH</strong> per module — every release is an immutable artifact (e.g. <code>push-contract/v5.1.558</code>, <code>ess-seed-change-log-service-contract/v3.1.2</code>).</li>
+  <li>Major version bumps (breaking changes) communicate a breaking change - hopefully rare<em>.</em></li>
+</ul>
+
+<h3 style="color: rgb(224, 176, 112);">Endpoint / message-level versioning</h3>
+<ul>
+  <li><strong>Enables Graceful Backward Compatibility&nbsp;</strong>— <i>add new, deprecate old, remove old</i>&nbsp;is safe, proven pattern</li><li><strong>Version in path</strong> (HTTP) — <code>/v1/orgs/{id}</code>, <code>/v2/orgs/{id}</code></li>
+  <li><strong>Version in name</strong> (messaging) — e.g. <a href="https://github.deere.com/streaming-data/team-service-contract/blob/main/src/main/resources/asyncapi.yml#L108">TeamInformationV2</a>.</li>
+  <li><strong>Version in headers</strong>&nbsp;— (HTTP headers, SQS attributes or similar 'headers' for messaging).</li><li><span style="color: rgb(224, 176, 112); font-weight: 600;">Version in envelope&nbsp;</span>— If msg payload wrapped in envelope, it can contain payload version</li>
+  <li><strong>Avoid version in message body</strong> — you'd need to know the version <em>before</em> you attempt to decode. Chicken-and-egg.</li></ul><ol>
+</ol>
+</section>
+
+<section class="">
+<h2>Versioning — Real World Example</h2>
+<p><code>DisplayDecoderRingsUpdated</code> → <code>V2</code> — added the <code>WorkingFunctionType</code> enum (<code>WF_CARTING</code> / <code>WF_HARVESTING</code>) so downstream can distinguish carting vs. harvesting displays. Work item <a href="https://dev.azure.com/jd-prodeng-prod/49ac4a86-c098-4eff-8bf2-221ce2425d67/_workitems/edit/2698597">AB#2698597</a>.</p>
+
+<table>
+  <tbody>
+    <tr><th>When (2025 UTC)</th><th>Repo → PR</th><th>What</th></tr>
+    <tr>
+      <td>Aug 19 · 06:11</td>
+      <td><a href="https://github.deere.com/streaming-data/team-service-contract/pull/271">team-service-contract #271</a></td>
+      <td><strong>Add V2 alongside V1.</strong> New message <code>DisplayDecoderRingsUpdatedV2</code> with <code>WorkingFunctionType</code> field.</td>
+    </tr>
+    <tr>
+      <td>Aug 19 · 12:05</td>
+      <td><a href="https://github.deere.com/streaming-data/team-service/pull/1687">team-service #1687</a></td>
+      <td><strong>Consumer decodes V2.</strong> Adds handler for the new <code>EventType</code>.</td>
+    </tr>
+    <tr>
+      <td>Aug 20 · 12:38</td>
+      <td><a href="https://github.deere.com/streaming-data/team-service/pull/1689">team-service #1689</a></td>
+      <td><strong>Consumer emits business value from V2.</strong> Records harvest-weights reporting event when V2 arrives.</td>
+    </tr>
+    <tr>
+      <td>Aug 21 · 12:19</td>
+      <td><a href="https://github.deere.com/streaming-data/sqs-gatling-gun/pull/955">sqs-gatling-gun #955</a></td>
+      <td><strong>Load-test simulator flipped to V2.</strong> Producer side proven at scale.</td>
+    </tr>
+    <tr>
+      <td>Aug 22 · 07:20</td>
+      <td><a href="https://github.deere.com/streaming-data/team-service-contract/pull/274">team-service-contract #274</a></td>
+      <td><strong>Remove V1.</strong> <code>DisplayDecoderRingsUpdated</code> message + <code>EventType</code> enum entry deleted.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>Total window: 3 days</strong> from V2-add to V1-remove — fast because there's one first-party producer (LDSA) and one first-party consumer (team-service). No external consumers had to migrate.</p>
+</section>
+
+<section class="">
+<h2>Tooling</h2>
+<p>Both ecosystems ship browser-based editors, code generators, and reusable templates. Everything below is <code>docker run</code>-able — no local install needed.</p>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+
+<div>
+<h3 style="color: rgb(224, 176, 112);">AsyncAPI</h3>
+
+<p><strong>Studio</strong> — <a href="https://studio.asyncapi.com/">studio.asyncapi.com</a> · <a href="https://github.com/asyncapi/studio">github</a> · <a href="https://hub.docker.com/r/asyncapi/studio">docker hub</a></p>
+<pre><code>docker run --rm -p 8080:80 asyncapi/studio</code></pre>
+
+<p><strong>Generator / CLI</strong> — <a href="https://www.asyncapi.com/tools/generator">website</a> · <a href="https://github.com/asyncapi/generator">github</a> · <a href="https://hub.docker.com/r/asyncapi/cli">cli on docker hub</a></p>
+<pre><code>docker run --rm -v ${PWD}:/app asyncapi/cli \
+  generate fromTemplate /app/asyncapi.yml \
+  @asyncapi/html-template -o /app/output</code></pre>
+
+<p><strong>Templates</strong> — <a href="https://www.asyncapi.com/docs/tools/generator/template">docs</a> · <a href="https://github.com/asyncapi/html-template">html</a> · <a href="https://github.com/asyncapi/nodejs-template">nodejs</a> · <a href="https://github.com/asyncapi/java-spring-template">java-spring</a></p>
+</div>
+
+<div>
+<h3 style="color: rgb(224, 176, 112);">OpenAPI</h3>
+
+<p><strong>Swagger Editor</strong> — <a href="https://editor.swagger.io/">editor.swagger.io</a> · <a href="https://github.com/swagger-api/swagger-editor">github</a> · <a href="https://hub.docker.com/r/swaggerapi/swagger-editor">docker hub</a></p>
+<pre><code>docker run --rm -p 8080:8080 swaggerapi/swagger-editor</code></pre>
+
+<p><strong>OpenAPI Generator</strong> — <a href="https://openapi-generator.tech/">openapi-generator.tech</a> · <a href="https://github.com/OpenAPITools/openapi-generator">github</a> · <a href="https://hub.docker.com/r/openapitools/openapi-generator-cli">docker hub</a></p>
+<pre><code>docker run --rm -v ${PWD}:/local openapitools/openapi-generator-cli \
+  generate -i /local/openapi.yaml -g scala-akka \
+  -o /local/out</code></pre>
+
+<p><strong>Generators list</strong> — <a href="https://openapi-generator.tech/docs/generators">openapi-generator.tech/docs/generators</a></p>
+</div>
+
+</div>
+</section>
+
+<section class="">
+<h2>Resources</h2>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+
+<div>
+<h3 style="color: rgb(224, 176, 112);">AsyncAPI</h3>
+<ul>
+  <li><a href="https://www.asyncapi.com/docs/tutorials/getting-started">Getting Started tutorial</a></li>
+  <li><a href="https://www.asyncapi.com/docs/tutorials/create-asyncapi-document">Streetlights tutorial</a> (MQTT walk-through)</li>
+  <li><a href="https://www.asyncapi.com/docs/tutorials/kafka">Kafka tutorial</a></li>
+  <li><a href="https://killercoda.com/asyncapi">KillerCoda interactive scenarios</a></li>
+  <li><a href="https://github.com/asyncapi/spec/tree/master/examples">Example specs</a> (Kafka, MQTT, Slack RTM, Kraken, AMQP…)</li>
+  <li><a href="https://www.asyncapi.com/docs/reference/specification/v3.1.0">AsyncAPI 3.1 specification</a></li>
+  <li><a href="https://www.asyncapi.com/docs/tutorials/getting-started/event-driven-architectures">Event-Driven Architectures guide</a></li>
+  <li><a href="https://conference.asyncapi.com/">AsyncAPI Conference</a></li>
+  <li><a href="https://www.asyncapi.com/community">Community hub</a> (Slack, discussions)</li>
+  <li><a href="https://github.com/stoplightio/spectral">Spectral linter</a> (<code>spectral:asyncapi</code> ruleset)</li>
+  <li><a href="https://github.com/derberg/awesome-asyncapi">awesome-asyncapi</a></li>
+</ul>
+</div>
+
+<div>
+<h3 style="color: rgb(224, 176, 112);">OpenAPI</h3>
+<ul>
+  <li><a href="https://learn.openapis.org/">learn.openapis.org</a> — OAI's structured guide</li>
+  <li><a href="https://swagger.io/docs/specification/v3_0/basic-structure/">Swagger basic-structure walk-through</a></li>
+  <li><a href="https://learn.openapis.org/specification/">OAS building blocks tour</a></li>
+  <li><a href="https://swagger.io/resources/webinars/">Swagger webinars</a></li>
+  <li><a href="https://apis.guru/">apis.guru</a> — thousands of real-world public API specs</li>
+  <li><a href="https://spec.openapis.org/oas/latest.html">OpenAPI specification (latest)</a></li>
+  <li><a href="https://learn.openapis.org/best-practices">OAI best-practices guide</a></li>
+  <li><a href="https://www.openapis.org/events">OpenAPI events</a> (apidays tracks)</li>
+  <li><a href="https://github.com/zalando/restful-api-guidelines">Zalando REST API Guidelines</a></li>
+  <li><a href="https://github.com/stoplightio/spectral">Spectral linter</a> (<code>spectral:oas</code> ruleset)</li>
+  <li><a href="https://github.com/APIs-guru/awesome-openapi3">awesome-openapi3</a></li>
+</ul>
+</div>
+
+</div>
+</section>
+<nav class="chrome" id="chrome">
+  <div>
+    <button onclick="prev()" title="Previous (← / k)">◀ Prev</button>
+    <button onclick="next()" title="Next (→ / j / Space)">Next ▶</button>
+    <span class="hint" style="margin-left: 1rem;">← → · Home · End · <code style="background:none;color:inherit;">a</code>=all · <code style="background:none;color:inherit;">p</code>=print</span>
+  </div>
+  <div class="counter"><span id="cur">1</span> / <span id="total">11</span></div>
+</nav>
+
+<script>
+(function () {
+  const slides = Array.from(document.querySelectorAll('section'));
+  const total  = slides.length;
+  document.getElementById('total').textContent = total;
+
+  function showSlide(i) {
+    i = Math.max(0, Math.min(total - 1, i));
+    slides.forEach((s, idx) => s.classList.toggle('active', idx === i));
+    document.getElementById('cur').textContent = i + 1;
+    document.getElementById('progress').style.width = ((i + 1) / total * 100) + '%';
+    if (location.hash !== '#s' + (i + 1)) {
+      history.replaceState(null, '', '#s' + (i + 1));
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function current() {
+    return slides.findIndex(s => s.classList.contains('active'));
+  }
+
+  window.next = () => showSlide(current() + 1);
+  window.prev = () => showSlide(current() - 1);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    // In edit mode, don't hijack keys while cursor is inside an editable section
+    if (document.body.classList.contains('editing') && e.target.isContentEditable) {
+      if (e.key === 'Escape') { e.target.blur(); return; }
+      return;
+    }
+    switch (e.key) {
+      case 'ArrowRight': case 'PageDown': case 'j': case ' ':
+        e.preventDefault(); next(); break;
+      case 'ArrowLeft':  case 'PageUp':   case 'k':
+        e.preventDefault(); prev(); break;
+      case 'Home': e.preventDefault(); showSlide(0); break;
+      case 'End':  e.preventDefault(); showSlide(total - 1); break;
+      case 'a': case 'A':
+        document.body.classList.toggle('show-all'); break;
+      case 'p': case 'P':
+        window.print(); break;
+    }
+  });
+
+  // Query string: ?all → show-all mode (good for printing / editing)
+  if (location.search.includes('all')) {
+    document.body.classList.add('show-all');
+  }
+
+  // Hash routing: #s3 opens slide 3
+  const m = location.hash.match(/^#s(\d+)$/);
+  const startIdx = m ? parseInt(m[1], 10) - 1 : 0;
+  showSlide(startIdx);
+})();
+</script>
+
+
+</body></html>
